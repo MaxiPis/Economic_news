@@ -1,7 +1,8 @@
 // Pruebas de los archivos históricos, con datos inventados y sin internet.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { finDelDia, notasBioBio, notasCNN, notasDF, tituloDesdeEnlace } from '../historico.ts';
+import { test } from 'vitest';
+import { finDelDia } from '../src/noticias/fechas.ts';
+import { notasBioBio, notasCNN, notasDF, tituloDesdeEnlace } from '../src/noticias/historico.ts';
 
 test('el fin del día respeta el horario de invierno y de verano de Chile', () => {
   assert.equal(finDelDia('2026-05-25').toISOString(), '2026-05-26T03:59:59.000Z');

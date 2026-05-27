@@ -1,20 +1,11 @@
 // Une los pasos: filtrar, agrupar, comparar con ayer y guardar. No usa internet, así se puede probar.
-import type { Nota } from './feeds.ts';
-import { recientesSinRepetir } from './feeds.ts';
-import { AJUSTES } from './palabras.ts';
-import { agrupar, elegirTop, esRepetido, filtrar, palabrasClave } from './seleccion.ts';
+import type { Nota } from '../server/src/noticias/feeds.ts';
+import { recientesSinRepetir } from '../server/src/noticias/feeds.ts';
+import { diaChile, horaChile, sumarDias } from '../server/src/noticias/fechas.ts';
+import { AJUSTES } from '../server/src/noticias/palabras.ts';
+import { agrupar, elegirTop, esRepetido, filtrar, palabrasClave } from '../server/src/noticias/seleccion.ts';
 import type { Fila } from './excel.ts';
 import { FECHA, PALABRAS, TITULARES, TOP, abrirLibro, enlace, guardarLibro, leerFilas, reemplazarDia, texto } from './excel.ts';
-
-/** Fecha y hora de Chile, por ejemplo "2026-12-30 08:15". */
-export const horaChile = (fecha: Date) =>
-  new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Santiago', dateStyle: 'short', timeStyle: 'short' }).format(fecha);
-
-function diaAnterior(dia: string): string {
-  const fecha = new Date(`${dia}T12:00:00Z`);
-  fecha.setUTCDate(fecha.getUTCDate() - 1);
-  return fecha.toISOString().slice(0, 10);
-}
 
 const filaANota = (fila: Fila): Nota => ({
   medio: texto(fila.Medio),
@@ -25,7 +16,7 @@ const filaANota = (fila: Fila): Nota => ({
 });
 
 export async function procesar(todas: Nota[], ahora: Date, archivo: string) {
-  const hoy = horaChile(ahora).slice(0, 10);
+  const hoy = diaChile(ahora);
   const libro = await abrirLibro(archivo);
 
   const recientes = recientesSinRepetir(todas, ahora, AJUSTES.horas);
@@ -40,7 +31,7 @@ export async function procesar(todas: Nota[], ahora: Date, archivo: string) {
   const topViejo = leerFilas(libro, TOP);
   const notasDelGrupo = (dia: string, grupo: string) =>
     titularesViejos.filter((f) => texto(f[FECHA]) === dia && texto(f.Grupo) === grupo).map(filaANota);
-  const ayer = diaAnterior(hoy);
+  const ayer = sumarDias(hoy, -1);
   const gruposDeAyer = topViejo
     .filter((f) => texto(f[FECHA]) === ayer)
     .map((f) => notasDelGrupo(ayer, texto(f.Grupo)));

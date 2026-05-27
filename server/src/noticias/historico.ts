@@ -3,26 +3,12 @@
 // La Tercera y Cooperativa no tienen un archivo utilizable: las reemplazan BioBioChile y CNN Chile.
 import { gunzipSync } from 'node:zlib';
 import { interpretarRss, limpiar, type Nota, type ResultadoFeed } from './feeds.ts';
-import { horaChile } from './proceso.ts';
-
-/** Último segundo de un día en Chile. Prueba los dos horarios del país (invierno y verano). */
-export function finDelDia(dia: string): Date {
-  const opciones = ['-04:00', '-03:00'].map((zona) => new Date(`${dia}T23:59:59${zona}`));
-  const fin = opciones.find((f) => !Number.isNaN(f.getTime()) && horaChile(f) === `${dia} 23:59`);
-  if (!fin) throw new Error(`"${dia}" no es una fecha válida. Usa el formato AAAA-MM-DD.`);
-  return fin;
-}
+import { pedir } from '../red.ts';
+import { horaChile } from './fechas.ts';
 
 const esperar = (ms: number) => new Promise((listo) => setTimeout(listo, ms));
 
-async function bajar(url: string): Promise<Buffer> {
-  const respuesta = await fetch(url, {
-    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; lector-rss/1.0)' },
-    signal: AbortSignal.timeout(40_000),
-  });
-  if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status} (${url})`);
-  return Buffer.from(await respuesta.arrayBuffer());
-}
+const bajar = async (url: string) => Buffer.from(await (await pedir(url, { limite: 40_000 })).arrayBuffer());
 
 /** Meses ("2026-05") que toca el período. "sumar" sirve para archivos nombrados con otro mes. */
 function meses(desde: Date, hasta: Date, sumar = 0): string[] {
@@ -74,14 +60,14 @@ export function notasBioBio(xml: string): Nota[] {
   return leerSitemap(xml).flatMap(({ enlace, modificada }) => {
     const dia = enlace.match(/\/noticias\/.*\/(\d{4})\/(\d{2})\/(\d{2})\//)?.slice(1).join('-');
     if (!dia) return [];
-    return [{ medio: 'BioBioChile', titulo: tituloDesdeEnlace(enlace), enlace, fecha: fechaPublicada(dia, modificada), descripcion: '' }];
+    return [{ medio: 'BioBioChile', titulo: tituloDesdeEnlace(enlace), tituloReconstruido: true, enlace, fecha: fechaPublicada(dia, modificada), descripcion: '' }];
   });
 }
 
 /** Solo se conoce la última modificación, así que la fecha es aproximada. */
 export function notasCNN(xml: string): Nota[] {
   return leerSitemap(xml).map(({ enlace, modificada }) => ({
-    medio: 'CNN Chile', titulo: tituloDesdeEnlace(enlace), enlace, fecha: modificada, descripcion: '',
+    medio: 'CNN Chile', titulo: tituloDesdeEnlace(enlace), tituloReconstruido: true, enlace, fecha: modificada, descripcion: '',
   }));
 }
 
@@ -125,13 +111,19 @@ async function exAnte(desde: Date, hasta: Date): Promise<Nota[]> {
   return todas;
 }
 
+// Un sitemap mensual sirve para varios días: se baja una sola vez por ejecución.
+const sitemaps = new Map<string, Promise<string>>();
+
+function bajarSitemap(url: string): Promise<string> {
+  const guardado = sitemaps.get(url);
+  if (guardado) return guardado;
+  const nuevo = bajar(url).then((datos) => (datos[0] === 0x1f ? gunzipSync(datos) : datos).toString()); // 0x1f = comprimido
+  sitemaps.set(url, nuevo);
+  return nuevo;
+}
+
 async function desdeSitemaps(urls: string[], leer: (xml: string) => Nota[]): Promise<Nota[]> {
-  const notas: Nota[] = [];
-  for (const url of urls) {
-    const datos = await bajar(url);
-    notas.push(...leer((datos[0] === 0x1f ? gunzipSync(datos) : datos).toString())); // 0x1f = comprimido
-  }
-  return notas;
+  return (await Promise.all(urls.map(bajarSitemap))).flatMap(leer);
 }
 
 /** Lee los 5 archivos a la vez. Si uno falla, se anota el error y los demás siguen. */

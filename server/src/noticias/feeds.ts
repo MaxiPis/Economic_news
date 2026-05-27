@@ -1,6 +1,7 @@
 // Descarga los RSS y convierte cada noticia a un formato común.
 import { XMLParser } from 'fast-xml-parser';
 import { decodeHTML } from 'entities';
+import { pedir } from '../red.ts';
 
 export interface Fuente {
   medio: string;
@@ -13,6 +14,7 @@ export interface Nota {
   enlace: string;
   fecha: Date;
   descripcion: string;
+  tituloReconstruido?: boolean; // el título salió del enlace: no tiene tildes ni mayúsculas
 }
 
 // Dos feeds con el mismo "medio" cuentan como un solo medio.
@@ -71,12 +73,7 @@ export function interpretarRss(xml: string, medio: string): Nota[] {
 }
 
 async function descargar(fuente: Fuente): Promise<Nota[]> {
-  const respuesta = await fetch(fuente.url, {
-    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; lector-rss/1.0)' },
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
-  return interpretarRss(await respuesta.text(), fuente.medio);
+  return interpretarRss(await (await pedir(fuente.url)).text(), fuente.medio);
 }
 
 export interface ResultadoFeed {

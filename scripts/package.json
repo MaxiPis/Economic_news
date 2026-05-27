@@ -1,20 +1,12 @@
 {
-  "name": "titulares",
+  "name": "scripts",
   "private": true,
   "type": "module",
   "scripts": {
-    "titulares": "tsx titulares.ts",
-    "test": "node --import tsx --test pruebas/titulares.test.ts pruebas/historico.test.ts",
-    "typecheck": "tsc --noEmit"
+    "titulares": "node titulares.ts",
+    "test": "node --test pruebas/titulares.test.ts"
   },
   "dependencies": {
-    "entities": "^6.0.1",
-    "exceljs": "^4.4.0",
-    "fast-xml-parser": "^5.12.2"
-  },
-  "devDependencies": {
-    "@types/node": "^18.19.130",
-    "tsx": "^4.23.18",
-    "typescript": "5.9"
+    "exceljs": "^4.4.0"
   }
 }

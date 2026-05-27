@@ -1,0 +1,32 @@
+{
+  "name": "economic-maxi-news",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "server",
+    "client",
+    "scripts"
+  ],
+  "scripts": {
+    "db:up": "docker compose up -d --wait db",
+    "db:migrate": "npm run migrar -w server",
+    "llm:up": "docker compose --profile llm up -d ollama",
+    "daily": "npm run diario -w server",
+    "history": "npm run historial -w server --",
+    "titulares": "npm run titulares -w scripts --",
+    "dev": "concurrently -k -n api,web \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm start -w server",
+    "test": "npm test -w server && npm test -w scripts",
+    "typecheck": "tsc --noEmit -p server && tsc --noEmit -p client && tsc --noEmit -p scripts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.0.0",
+    "concurrently": "^10.1.0",
+    "typescript": "^7.1.0"
+  }
+}
