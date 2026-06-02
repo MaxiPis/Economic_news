@@ -50,6 +50,10 @@ export function limpiar(valor: unknown): string {
     .trim();
 }
 
+/** Quita rótulos del comienzo, como "VIDEO:" o "Ahora en DF |". */
+export const limpiarTitulo = (valor: unknown) =>
+  limpiar(valor).replace(/^(?:videos?|fotos?|audios?|en vivo|minuto a minuto|ahora en df|df am|punto aparte)\s*[:|]\s*/i, '');
+
 function acortar(texto: string): string {
   if (texto.length <= LARGO_DESCRIPCION) return texto;
   return texto.slice(0, LARGO_DESCRIPCION).replace(/\s+\S*$/, '') + '…';
@@ -63,7 +67,7 @@ export function interpretarRss(xml: string, medio: string): Nota[] {
   return items
     .map((item) => ({
       medio,
-      titulo: limpiar(item.title),
+      titulo: limpiarTitulo(item.title),
       enlace: limpiar(item.link),
       fecha: new Date(limpiar(item.pubDate)),
       // Cooperativa pone el artículo entero en "description" y la bajada en "descent".

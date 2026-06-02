@@ -7,7 +7,7 @@ export const AJUSTES = {
   similitudMinima: 0.13, // más alto = grupos más pequeños y estrictos
   palabrasEnComun: 2, //    palabras distintivas que deben compartir dos notas
   fraccionComun: 0.2, //    una palabra en más del 20 % de las notas no distingue hechos
-  maximoPorTema: 2, //      hechos del Top 5 que pueden tratar del megatema del día
+  maximoPorTema: 1, //      hechos del Top 5 que pueden tratar del megatema del día
 };
 
 // Para quedarse, una nota necesita una señal INTERNACIONAL en el título (o en la sección)

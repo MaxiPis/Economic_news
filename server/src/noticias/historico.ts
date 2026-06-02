@@ -2,7 +2,7 @@
 // archivos públicos de cada medio: sitemaps mensuales, la API de WordPress o un RSS por páginas.
 // La Tercera y Cooperativa no tienen un archivo utilizable: las reemplazan BioBioChile y CNN Chile.
 import { gunzipSync } from 'node:zlib';
-import { interpretarRss, limpiar, type Nota, type ResultadoFeed } from './feeds.ts';
+import { interpretarRss, limpiar, limpiarTitulo, type Nota, type ResultadoFeed } from './feeds.ts';
 import { pedir } from '../red.ts';
 import { horaChile } from './fechas.ts';
 
@@ -48,7 +48,7 @@ function fechaPublicada(dia: string, modificada: Date): Date {
 /** El título viene en la imagen, y la carpeta de la imagen indica el día. */
 export function notasDF(xml: string): Nota[] {
   return leerSitemap(xml).flatMap(({ enlace, modificada, xml: url }) => {
-    const titulo = limpiar(url.match(/<image:title><!\[CDATA\[(.*?)\]\]>/s)?.[1]);
+    const titulo = limpiarTitulo(url.match(/<image:title><!\[CDATA\[(.*?)\]\]>/s)?.[1]);
     const dia = url.match(/\/artic\/(\d{4})(\d{2})(\d{2})\//)?.slice(1).join('-');
     if (!titulo || !dia) return [];
     return [{ medio: 'Diario Financiero', titulo, enlace, fecha: fechaPublicada(dia, modificada), descripcion: '' }];
@@ -77,7 +77,7 @@ async function laNacion(desde: Date, hasta: Date): Promise<Nota[]> {
   const posts = JSON.parse((await bajar(url)).toString()) as
     { date_gmt: string; link: string; title: { rendered: string }; excerpt: { rendered: string } }[];
   return posts.map((p) => ({
-    medio: 'La Nación', titulo: limpiar(p.title.rendered), enlace: p.link,
+    medio: 'La Nación', titulo: limpiarTitulo(p.title.rendered), enlace: p.link,
     fecha: new Date(`${p.date_gmt}Z`), descripcion: limpiar(p.excerpt.rendered).slice(0, 500),
   }));
 }
