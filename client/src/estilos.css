@@ -65,7 +65,7 @@ figcaption { position: absolute; right: 0; bottom: 0; max-width: 100%; padding: 
 .diario { font-family: 'Inter Variable', system-ui, sans-serif; color: #14191d; }
 .diario h1, .diario h2, .diario h3 { font-family: 'Source Serif 4 Variable', Georgia, serif; font-weight: 600; text-wrap: balance; }
 .diario main a:not(.boton) { color: #0f5c6e; }
-.diario main h2 a:not(.boton) { color: inherit; }
+.diario main h2 a:not(.boton), .diario main figcaption a:not(.boton) { color: inherit; }
 .volver { display: flex; flex-wrap: wrap; gap: 0 28px; padding-block: 14px; }
 .volver a { display: inline-flex; align-items: center; min-height: 44px; color: #0f5c6e; font-size: 16px; font-weight: 600; }
 .lista { padding-block: 40px 64px; }

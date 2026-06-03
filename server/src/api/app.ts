@@ -19,7 +19,7 @@ export function crearApp(pool: pg.Pool, web?: string) {
   app.use(
     helmet({
       contentSecurityPolicy: {
-        directives: { 'img-src': ["'self'", 'data:', 'https://upload.wikimedia.org'], 'upgrade-insecure-requests': null },
+        directives: { 'img-src': ["'self'", 'data:', 'https://upload.wikimedia.org', 'https://thumb.wikimedia.org'], 'upgrade-insecure-requests': null },
       },
       crossOriginEmbedderPolicy: false,
     }),

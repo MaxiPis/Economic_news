@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { crearApp } from '../src/api/app.ts';
 import { migrar } from '../src/db/migrar.ts';
-import type { Imagen } from '../src/imagenes/buscar.ts';
+import type { Candidato, Imagen } from '../src/imagenes/buscar.ts';
 import { procesarDia } from '../src/jobs/procesar.ts';
 import type { Modelo } from '../src/llm/modelo.ts';
 import type { Nota, ResultadoFeed } from '../src/noticias/feeds.ts';
@@ -34,7 +34,7 @@ const modelo: Modelo = {
   },
 };
 const foto: Imagen = { url: 'https://upload.wikimedia.org/a.jpg', pagina: 'https://commons.wikimedia.org/a', descripcion: 'Ormuz', autor: 'Ana', licencia: 'CC BY 4.0', licenciaUrl: null };
-const buscar = async (nombre: string) => (nombre === 'Ormuz' ? foto : null);
+const buscar = async ({ nombre }: Candidato) => (nombre === 'Ormuz' ? foto : null);
 
 let pool: pg.Pool;
 let cerrar: () => Promise<void>;

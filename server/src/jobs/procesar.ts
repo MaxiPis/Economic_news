@@ -1,9 +1,10 @@
 // El proceso de un día: elegir las noticias, resumirlas, buscar imágenes y guardar.
 import type pg from 'pg';
 import { type Noticia, guardarDia, hechosDeAyer, iniciarEjecucion, terminarEjecucion } from '../db/guardar.ts';
-import { type Buscador, type Imagen, primeraImagen } from '../imagenes/buscar.ts';
+import { type Buscador, type Candidato, type Imagen, primeraImagen } from '../imagenes/buscar.ts';
 import type { Modelo } from '../llm/modelo.ts';
 import { type Analisis, analizar } from '../llm/resumir.ts';
+import { analizarSinModelo } from '../llm/sin-modelo.ts';
 import type { ResultadoFeed } from '../noticias/feeds.ts';
 import { recientesSinRepetir } from '../noticias/feeds.ts';
 import { diaChile } from '../noticias/fechas.ts';
@@ -22,10 +23,17 @@ const ordenarNotas = (grupo: Grupo) =>
   [...grupo.notas].sort((a, b) => Number(!!a.tituloReconstruido) - Number(!!b.tituloReconstruido));
 
 /** Primero las personas que nombra el título; después lugares, otras personas y países. */
-function candidatosDeImagen(a: Analisis): string[] {
+function candidatosDeImagen(a: Analisis): Candidato[] {
   const titulo = normalizar(a.titulo);
   const enTitulo = (nombre: string) => titulo.includes(normalizar(nombre.split(' ').at(-1)!));
-  return [...new Set([...a.personas.filter(enTitulo), ...a.lugares, ...a.personas, ...a.paises])];
+  const persona = (nombre: string): Candidato => ({ nombre, tipo: 'persona' });
+  const lugar = (nombre: string): Candidato => ({ nombre, tipo: 'lugar' });
+  return [
+    ...a.personas.filter(enTitulo).map(persona),
+    ...a.lugares.map(lugar),
+    ...a.personas.filter((p) => !enTitulo(p)).map(persona),
+    ...a.paises.map(lugar),
+  ];
 }
 
 export async function procesarDia(feeds: ResultadoFeed[], ahora: Date, { pool, modelo, buscar, avisar = console.log }: Dependencias) {
@@ -58,20 +66,21 @@ export async function procesarDia(feeds: ResultadoFeed[], ahora: Date, { pool, m
           anotar(`sin resumen del modelo para "${notas[0]!.titulo}": ${error instanceof Error ? error.message : error}`);
         }
       }
+      analisis ??= analizarSinModelo(notas, grupo.palabras);
       let imagen: Imagen | null = null;
       try {
-        if (analisis) imagen = await primeraImagen(candidatosDeImagen(analisis), fotosUsadas, buscar);
+        imagen = await primeraImagen(candidatosDeImagen(analisis), fotosUsadas, buscar);
       } catch (error) {
         anotar(`sin foto para "${notas[0]!.titulo}": ${error instanceof Error ? error.message : error}`);
       }
       const continua = ayer.find((h) => esRepetido(grupo, [h.notas]) && !noticias.some((n) => n.eventoId === h.eventoId));
       noticias.push({
         eventoId: continua?.eventoId ?? null,
-        titulo: analisis?.titulo ?? notas[0]!.titulo,
-        resumen: analisis?.resumen ?? (notas.find((n) => n.descripcion)?.descripcion || null),
-        tema: analisis?.tema ?? 'otro',
-        paises: analisis?.paises ?? [],
-        palabras: analisis?.palabras.length ? analisis.palabras : grupo.palabras.slice(0, 4),
+        titulo: analisis.titulo,
+        resumen: analisis.resumen || null,
+        tema: analisis.tema,
+        paises: analisis.paises,
+        palabras: analisis.palabras.length ? analisis.palabras : grupo.palabras.slice(0, 4),
         imagen,
         medios: grupo.medios,
         notas,
