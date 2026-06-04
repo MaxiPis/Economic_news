@@ -10,7 +10,9 @@ export const LOCAL = 'postgresql://noticias:noticias@127.0.0.1:5433/noticias';
 export const config = {
   puerto: Number(process.env.PORT) || 3000,
   baseDeDatos: process.env.DATABASE_URL || LOCAL,
-  ollama: process.env.OLLAMA_URL || 'http://127.0.0.1:11434',
+  // Cualquier servicio compatible con la API de OpenAI: llama.cpp, Ollama, Groq, Gemini...
+  llmUrl: process.env.LLM_URL || 'http://127.0.0.1:8080/v1',
+  llmClave: process.env.LLM_API_KEY || '',
   // "ninguno" desactiva el modelo: la web muestra la descripción del medio.
-  modelo: process.env.LLM_MODELO || 'gemma4:e2b',
+  modelo: process.env.LLM_MODELO || 'gemma-4-e2b',
 };

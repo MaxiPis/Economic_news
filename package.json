@@ -13,7 +13,7 @@
   "scripts": {
     "db:up": "docker compose up -d --wait db",
     "db:migrate": "npm run migrar -w server",
-    "llm:up": "docker compose --profile llm up -d ollama",
+    "llm:up": "docker compose --profile llm up -d llm",
     "daily": "npm run diario -w server",
     "history": "npm run historial -w server --",
     "titulares": "npm run titulares -w scripts --",
