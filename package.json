@@ -12,16 +12,19 @@
   ],
   "scripts": {
     "db:up": "docker compose up -d --wait db",
-    "db:migrate": "npm run migrar -w server",
+    "db:migrate": "node server/src/db/migrar.ts",
     "llm:up": "docker compose --profile llm up -d llm",
-    "daily": "npm run diario -w server",
-    "history": "npm run historial -w server --",
+    "daily": "node server/src/jobs/diario.ts",
+    "daily:neon": "node server/src/jobs/diario.ts --neon",
+    "history": "node server/src/jobs/historial.ts",
+    "history:neon": "node server/src/jobs/historial.ts --neon",
     "titulares": "npm run titulares -w scripts --",
     "dev": "concurrently -k -n api,web \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client",
     "start": "npm start -w server",
     "test": "npm test -w server && npm test -w scripts",
-    "typecheck": "tsc --noEmit -p server && tsc --noEmit -p client && tsc --noEmit -p scripts"
+    "test:e2e": "npm run build && playwright test",
+    "typecheck": "tsc --noEmit -p server && tsc --noEmit -p client && tsc --noEmit -p scripts && tsc --noEmit -p e2e"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
