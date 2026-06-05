@@ -4,16 +4,20 @@ import '@fontsource-variable/source-serif-4/index.css';
 import './estilos.css';
 import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router';
+import { BrowserRouter, Link, Route, Routes, useLocation, useNavigationType } from 'react-router';
 import { Archivo } from './Archivo.tsx';
 import { Detalle } from './Detalle.tsx';
 import { Home } from './Home.tsx';
 import { Mensaje } from './partes.tsx';
 
-/** Al cambiar de página se parte desde arriba, como en un sitio normal. */
+/** Al abrir un enlace se parte desde arriba. Al volver atrás, el navegador conserva la posición. */
 function SubirAlNavegar() {
   const { pathname, search } = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [pathname, search]);
+  const tipo = useNavigationType();
+  useEffect(() => {
+    // Con llaves: en Chrome scrollTo devuelve una promesa, y React la tomaría como función de limpieza.
+    if (tipo !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname, search, tipo]);
   return null;
 }
 
