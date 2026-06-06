@@ -28,6 +28,8 @@ test('descarta homónimos, objetos, imágenes de guerra y licencias no libres', 
   expect(await buscarImagen({ nombre: 'Escudo', tipo: 'lugar' })).toBeNull();
   responder({ title: 'Gaza', pageimage: 'Images_of_war.jpg', coordinates: [{}] });
   expect(await buscarImagen({ nombre: 'Gaza', tipo: 'lugar' })).toBeNull();
+  responder({ title: 'La Habana', pageimage: 'HavanaMontage.png', coordinates: [{}] });
+  expect(await buscarImagen({ nombre: 'La Habana', tipo: 'lugar' })).toBeNull();
   responder({ title: 'Ana Paz', pageimage: 'Ana.jpg', description: 'política' }, 'CC BY-NC 4.0');
   expect(await buscarImagen(persona)).toBeNull();
 }, 15_000);

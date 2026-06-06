@@ -21,8 +21,8 @@ export type Buscador = (candidato: Candidato) => Promise<Imagen | null>;
 
 const LIBRE = /^(cc0|cc[- ]by(-sa)?[- ]\d|public domain|pdm|dominio p)/i;
 const FOTO = /\.(jpe?g|png|webp|tiff?)$/i;
-// Mapas y escudos no sirven como foto de portada, y las de guerra pueden ser muy crudas.
-const DESCARTAR = /flag|bandera|escudo|coat[_ ]of|logo|firma|signature|locator|locati|orthographic|\bmap|mapa|war|guerra|dead|victim|bomb|kill|massacre/i;
+// Los PNG y montajes pesan varios MB. Mapas y escudos no sirven como foto de portada, y las de guerra pueden ser muy crudas.
+const DESCARTAR = /\.png$|montage|montaje|collage|flag|bandera|escudo|coat[_ ]of|logo|firma|signature|locator|locati|orthographic|\bmap|mapa|war|guerra|dead|victim|bomb|kill|massacre/i;
 // La descripción del artículo debe corresponder a una figura pública, para no confundirla con un homónimo.
 const FIGURA_PUBLICA = /pol[ií]tic|president|ministr|canciller|diplom|econom|militar|general|empresari|banquer|secretari|senador|gobernador|papa|pont[ií]fice|monarca|\brey\b|reina|jurista|abogad/i;
 
