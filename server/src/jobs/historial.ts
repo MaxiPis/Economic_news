@@ -8,7 +8,7 @@ import { leerArchivos } from '../noticias/historico.ts';
 import { AJUSTES } from '../noticias/palabras.ts';
 import { procesarDia } from './procesar.ts';
 
-const [desde, hasta = desde] = process.argv.slice(2);
+const [desde, hasta = desde] = process.argv.slice(2).filter((a) => a !== '--neon');
 if (!desde || !hasta || desde > hasta || hasta >= diaChile(new Date())) {
   console.error('Uso: npm run history -- 2026-05-25 [2026-05-31]. Las fechas deben ser anteriores a hoy.');
   process.exit(1);
