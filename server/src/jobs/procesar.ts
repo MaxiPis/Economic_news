@@ -5,11 +5,11 @@ import { type Buscador, type Candidato, type Imagen, primeraImagen } from '../im
 import type { Modelo } from '../llm/modelo.ts';
 import { type Analisis, analizar } from '../llm/resumir.ts';
 import { analizarSinModelo } from '../llm/sin-modelo.ts';
-import type { ResultadoFeed } from '../noticias/feeds.ts';
+import type { Nota, ResultadoFeed } from '../noticias/feeds.ts';
 import { recientesSinRepetir } from '../noticias/feeds.ts';
 import { diaChile } from '../noticias/fechas.ts';
 import { AJUSTES } from '../noticias/palabras.ts';
-import { type Grupo, agrupar, elegirTop, esRepetido, filtrar, normalizar } from '../noticias/seleccion.ts';
+import { type Grupo, agrupar, elegirTop, esRepetido, filtrar, nombra } from '../noticias/seleccion.ts';
 
 export interface Dependencias {
   pool: pg.Pool;
@@ -22,17 +22,16 @@ export interface Dependencias {
 const ordenarNotas = (grupo: Grupo) =>
   [...grupo.notas].sort((a, b) => Number(!!a.tituloReconstruido) - Number(!!b.tituloReconstruido));
 
-/** Primero las personas que nombra el título; después lugares, otras personas y países. */
-function candidatosDeImagen(a: Analisis): Candidato[] {
-  const titulo = normalizar(a.titulo);
-  const enTitulo = (nombre: string) => titulo.includes(normalizar(nombre.split(' ').at(-1)!));
-  const persona = (nombre: string): Candidato => ({ nombre, tipo: 'persona' });
-  const lugar = (nombre: string): Candidato => ({ nombre, tipo: 'lugar' });
+/**
+ * Personas y lugares para buscar la foto, solo si están en el título principal o en otros dos titulares.
+ * Así no se ilustra una noticia con alguien que apenas se menciona.
+ */
+export function candidatosDeImagen(a: Analisis, notas: Nota[]): Candidato[] {
+  const destacado = (nombre: string) =>
+    nombra(a.titulo, nombre) || notas.filter((n) => nombra(n.titulo, nombre)).length >= 2;
   return [
-    ...a.personas.filter(enTitulo).map(persona),
-    ...a.lugares.map(lugar),
-    ...a.personas.filter((p) => !enTitulo(p)).map(persona),
-    ...a.paises.map(lugar),
+    ...a.personas.filter((p) => destacado(p) || destacado(p.split(' ').at(-1)!)).map((nombre): Candidato => ({ nombre, tipo: 'persona' })),
+    ...a.lugares.filter(destacado).map((nombre): Candidato => ({ nombre, tipo: 'lugar' })),
   ];
 }
 
@@ -48,7 +47,9 @@ export async function procesarDia(feeds: ResultadoFeed[], ahora: Date, { pool, m
     for (const f of feeds) if (f.error) anotar(`${f.fuente.medio}: ${f.error}`);
     const recientes = recientesSinRepetir(feeds.flatMap((f) => f.notas), ahora, AJUSTES.horas);
     const usadas = recientes.filter((n) => filtrar(n).usar);
-    const top = elegirTop(agrupar(usadas));
+    // Un título reconstruido desde el enlace se entiende mal: solo sirve si otro medio cuenta lo mismo.
+    const grupos = agrupar(usadas).filter((g) => g.medios.length > 1 || g.notas.some((n) => !n.tituloReconstruido));
+    const top = elegirTop(grupos);
     // Sin noticias no se guarda nada, para no borrar un día que ya estaba bien.
     if (!top.length) throw new Error('No encontré noticias internacionales. No cambié la base de datos.');
 
@@ -69,7 +70,7 @@ export async function procesarDia(feeds: ResultadoFeed[], ahora: Date, { pool, m
       analisis ??= analizarSinModelo(notas, grupo.palabras);
       let imagen: Imagen | null = null;
       try {
-        imagen = await primeraImagen(candidatosDeImagen(analisis), fotosUsadas, buscar);
+        imagen = await primeraImagen(candidatosDeImagen(analisis, notas), fotosUsadas, buscar);
       } catch (error) {
         anotar(`sin foto para "${notas[0]!.titulo}": ${error instanceof Error ? error.message : error}`);
       }

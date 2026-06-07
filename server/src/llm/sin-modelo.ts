@@ -1,7 +1,7 @@
 // Alternativa cuando no hay modelo o su respuesta no sirve: reglas simples sobre el texto.
 import type { Nota } from '../noticias/feeds.ts';
-import { normalizar } from '../noticias/seleccion.ts';
-import type { Analisis, Tema } from './resumir.ts';
+import { nombra, normalizar } from '../noticias/seleccion.ts';
+import { type Analisis, type Tema, unificar } from './resumir.ts';
 
 // En orden: gana el primero que aparezca en los titulares.
 const REGLAS: [Tema, RegExp][] = [
@@ -30,8 +30,8 @@ export function analizarSinModelo(notas: Nota[], palabras: string[]): Analisis {
   // El título principal pesa más que los demás.
   const buscar = (texto: string) => REGLAS.find(([, regla]) => regla.test(normalizar(texto)))?.[0];
   const titulo = normalizar(notas[0]!.titulo);
-  const conocidos = (lista: Record<string, string>) => Object.keys(lista).filter((n) => titulo.includes(n)).map((n) => lista[n]!);
-  const nombres = palabras.filter((p) => /^\p{Lu}/u.test(p));
+  const conocidos = (lista: Record<string, string>) => Object.keys(lista).filter((n) => nombra(titulo, n)).map((n) => lista[n]!);
+  const nombres = palabras.map(unificar).filter((p) => /^\p{Lu}/u.test(p));
   return {
     titulo: notas[0]!.titulo,
     resumen: notas.find((n) => n.descripcion)?.descripcion ?? '',
