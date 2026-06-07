@@ -21,7 +21,7 @@ flowchart LR
 1. **Titulares.** Se leen título, descripción, enlace y fecha. No se descargan los artículos.
 2. **Selección.** Se agrupan las notas que comparten varias palabras clave. Gana el hecho cubierto por más medios distintos, con un máximo de una noticia por tema dominante.
 3. **Resumen.** El modelo solo ve los titulares y descripciones de cada hecho. Se rechaza un resumen con números que no estén en ese texto. Si el modelo falla, se muestra la descripción del medio.
-4. **Foto.** Se busca en Wikipedia y Wikimedia Commons a la persona o el lugar. Solo se aceptan licencias libres, y siempre se muestran autor y licencia. Si no hay, se usa una ilustración del tema.
+4. **Foto.** Se busca en Wikipedia y Wikimedia Commons a la persona o el lugar. Solo se aceptan licencias libres, y siempre se muestran autor y licencia. Para no confundir, la persona o el lugar debe destacar en los titulares. Si no hay, se usa una ilustración del tema.
 5. **Guardado.** Repetir el proceso el mismo día reemplaza ese día, sin duplicar. Si una noticia sigue siendo importante al día siguiente, queda unida al mismo hecho.
 
 La web solo lee resultados listos: nunca espera al modelo.
@@ -51,7 +51,7 @@ Para programar, `npm run dev` abre la web en http://localhost:5173 y se actualiz
 | `npm run typecheck` | Revisión de tipos |
 | `npm run titulares` | Script de la primera prueba: guarda la selección en `scripts/data/titulares.xlsx` |
 
-El modelo usa unos 3 GB de memoria. Para detenerlo: `docker compose --profile llm stop llm`. Para trabajar sin modelo: `LLM_MODELO=ninguno npm run daily`.
+El modelo es Gemma 4 E2B, con llama.cpp y sin tarjeta gráfica. Resume las 5 noticias en cerca de un minuto y usa unos 3 GB de memoria. Para detenerlo: `docker compose --profile llm stop llm`. Para trabajar sin modelo: `LLM_MODELO=ninguno npm run daily`.
 
 ## Publicarla
 
@@ -111,7 +111,7 @@ Para entender el código, empieza por `server/src/jobs/procesar.ts`, que une tod
 | Proceso diario, por RSS | Diario Financiero, La Tercera, La Nación, Cooperativa y Ex-Ante |
 | Días pasados, por sus archivos públicos | Diario Financiero, La Nación, Ex-Ante, BioBioChile y CNN Chile |
 
-En días pasados, los títulos de BioBioChile y CNN Chile se reconstruyen desde el enlace y pueden quedar sin tildes. Diario Financiero y BioBioChile publican su archivo por mes, así que los días más recientes pueden no estar.
+En días pasados, los títulos de BioBioChile y CNN Chile se reconstruyen desde el enlace y pueden quedar sin tildes. Diario Financiero y BioBioChile publican su archivo por mes, así que los días más recientes pueden no estar. Con menos medios, un día puede quedar con menos de 5 noticias.
 
 ## Limitaciones
 
