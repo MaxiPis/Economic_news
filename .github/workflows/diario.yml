@@ -1,0 +1,36 @@
+# Proceso diario en GitHub, para no depender de que tu equipo esté encendido.
+# No hace nada hasta que agregues el secreto DATABASE_URL (Settings > Secrets and variables > Actions).
+name: Noticias del día
+on:
+  schedule:
+    - cron: '17 11 * * *' # 8:17 en Chile en horario de verano, 7:17 en invierno
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: noticias-del-dia
+jobs:
+  diario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - id: revisar
+        run: |
+          if [ -n "$DATABASE_URL" ]; then echo "listo=si" >> "$GITHUB_OUTPUT"; else echo "Falta el secreto DATABASE_URL: no se hace nada."; fi
+      - if: steps.revisar.outputs.listo
+        uses: actions/checkout@v7
+      - if: steps.revisar.outputs.listo
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.revisar.outputs.listo
+        run: npm ci
+      - if: steps.revisar.outputs.listo
+        name: Descargar e iniciar el modelo
+        run: |
+          npm run llm:up
+          timeout 1200 sh -c 'until curl -sf http://127.0.0.1:8080/health; do sleep 5; done'
+      - if: steps.revisar.outputs.listo
+        run: npm run daily

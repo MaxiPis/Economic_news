@@ -1,16 +1,17 @@
 // Punto de entrada: npm run titulares
 // Para un día pasado: npm run titulares -- 2026-05-25
 import { fileURLToPath } from 'node:url';
-import { FUENTES, leerFeeds } from './feeds.ts';
-import { finDelDia, leerArchivos } from './historico.ts';
-import { AJUSTES } from './palabras.ts';
-import { horaChile, procesar } from './proceso.ts';
+import { FUENTES, leerFeeds } from '../server/src/noticias/feeds.ts';
+import { diaChile, finDelDia } from '../server/src/noticias/fechas.ts';
+import { leerArchivos } from '../server/src/noticias/historico.ts';
+import { AJUSTES } from '../server/src/noticias/palabras.ts';
+import { procesar } from './proceso.ts';
 
 const ARCHIVO = fileURLToPath(new URL('./data/titulares.xlsx', import.meta.url));
 
 async function main() {
   const dia = process.argv[2];
-  const hoy = horaChile(new Date()).slice(0, 10);
+  const hoy = diaChile(new Date());
   if (dia && dia >= hoy) throw new Error('La fecha debe ser anterior a hoy. Para hoy, no escribas fecha.');
   const ahora = dia ? finDelDia(dia) : new Date();
   console.log(dia ? `Buscando noticias del ${dia} en los archivos de 5 medios...` : `Leyendo ${FUENTES.length} feeds...`);

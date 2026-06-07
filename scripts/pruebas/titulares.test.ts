@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import ExcelJS from 'exceljs';
-import { interpretarRss, leerFeeds, type Nota } from '../feeds.ts';
+import { interpretarRss, leerFeeds, type Nota } from '../../server/src/noticias/feeds.ts';
 import { procesar } from '../proceso.ts';
-import { agrupar, elegirTop, filtrar, palabrasClave } from '../seleccion.ts';
+import { agrupar, elegirTop, filtrar, palabrasClave } from '../../server/src/noticias/seleccion.ts';
 import { REVISION, TITULARES, TOP, abrirLibro, leerFilas, texto } from '../excel.ts';
 
 const carpeta = mkdtempSync(join(tmpdir(), 'titulares-'));

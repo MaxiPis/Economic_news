@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+*.log
+test-results/
+playwright-report/
+# Titulares y descripciones de los medios: se quedan en tu equipo.
+scripts/data/
