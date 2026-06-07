@@ -1,6 +1,7 @@
 // Busca una foto con licencia libre. Parte del artículo de Wikipedia de la persona o el lugar
 // y toma su imagen principal, que está en Wikimedia Commons junto a su autor y su licencia.
 import { limpiar } from '../noticias/feeds.ts';
+import { nombra, normalizar } from '../noticias/seleccion.ts';
 import { pedir } from '../red.ts';
 
 export interface Imagen {
@@ -22,7 +23,7 @@ export type Buscador = (candidato: Candidato) => Promise<Imagen | null>;
 const LIBRE = /^(cc0|cc[- ]by(-sa)?[- ]\d|public domain|pdm|dominio p)/i;
 const FOTO = /\.(jpe?g|png|webp|tiff?)$/i;
 // Los PNG y montajes pesan varios MB. Mapas y escudos no sirven como foto de portada, y las de guerra pueden ser muy crudas.
-const DESCARTAR = /\.png$|montage|montaje|collage|flag|bandera|escudo|coat[_ ]of|logo|firma|signature|locator|locati|orthographic|\bmap|mapa|war|guerra|dead|victim|bomb|kill|massacre/i;
+const DESCARTAR = /\.png$|montage|montaje|collage|flag|bandera|escudo|coat[_ ]of|logo|firma|signature|locator|locati|orthographic|\bmap|mapa|(?<![a-z])war(?![a-z])|guerra|dead|victim|bomb|kill|massacre/i;
 // La descripción del artículo debe corresponder a una figura pública, para no confundirla con un homónimo.
 const FIGURA_PUBLICA = /pol[ií]tic|president|ministr|canciller|diplom|econom|militar|general|empresari|banquer|secretari|senador|gobernador|papa|pont[ií]fice|monarca|\brey\b|reina|jurista|abogad/i;
 
@@ -45,6 +46,9 @@ export const buscarImagen: Buscador = async ({ nombre, tipo }) => {
   const archivo: string | undefined = articulo?.pageimage;
   if (!archivo || articulo.pageprops?.disambiguation !== undefined || !FOTO.test(archivo) || DESCARTAR.test(archivo)) return null;
 
+  // Wikipedia puede llevar a otro artículo: "Casa Blanca" termina en Casablanca.
+  const partes = normalizar(nombre).split(/[^a-z0-9]+/).filter((p) => p.length > 2 && !/^(del|los|las)$/.test(p));
+  if (!partes.some((p) => nombra(articulo.title ?? '', p))) return null;
   const corresponde = tipo === 'persona' ? FIGURA_PUBLICA.test(articulo.description ?? '') : !!articulo.coordinates?.length;
   if (!corresponde) return null;
 

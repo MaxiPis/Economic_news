@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Nota } from '../src/noticias/feeds.ts';
-import { analizar, prepararTexto, revisar } from '../src/llm/resumir.ts';
+import { analizar, prepararTexto, revisar, unificar } from '../src/llm/resumir.ts';
 
 const nota = (titulo: string, descripcion = ''): Nota => ({ medio: 'A', titulo, descripcion, enlace: 'https://a.cl', fecha: new Date() });
 const notas = [nota('Trump llama a iran a firmar', 'Estados Unidos espera un acuerdo en 5 días por el Estrecho de Ormuz')];
@@ -35,4 +35,9 @@ test('limita el texto a 8 notas y mantiene primero la principal', () => {
   expect(texto.match(/^- /gm)).toHaveLength(8);
   expect(texto.split('\n')[0]).toBe('- Principal');
   expect(texto).toContain('con descripción');
+});
+
+test('une las formas de escribir EE.UU.', () => {
+  expect(['EEUU', 'EE.UU.', 'EE UU', 'Estados Unidos'].map(unificar)).toEqual(Array(4).fill('EE.UU.'));
+  expect(unificar('Embajada de Estados Unidos')).toBe('Embajada de Estados Unidos');
 });

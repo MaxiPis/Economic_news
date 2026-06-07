@@ -287,3 +287,9 @@ export function esRepetido(grupo: Grupo, gruposDeAyer: Nota[][]): boolean {
       clavesDe(palabrasDelGrupo(ayer)).filter((c) => claves.has(c)).length >= 3,
   );
 }
+
+/** ¿El texto nombra esto, con palabras completas? "petrolera" no nombra a Petro. */
+export function nombra(texto: string, nombre: string): boolean {
+  const palabras = (t: string) => ` ${normalizar(t).replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  return palabras(nombre).trim() !== '' && palabras(texto).includes(palabras(nombre));
+}
