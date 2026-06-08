@@ -1,12 +1,12 @@
 import { fileURLToPath } from 'node:url';
-import { crearApp } from './api/app.ts';
+import { createApp } from './api/app.ts';
 import { config } from './config.ts';
-import { conectar } from './db/conexion.ts';
-import { migrar } from './db/migrar.ts';
+import { connect } from './db/connection.ts';
+import { migrar } from './db/migrate.ts';
 
-const pool = conectar();
+const pool = connect();
 await migrar(pool);
-const servidor = crearApp(pool, fileURLToPath(new URL('../../client/dist', import.meta.url))).listen(config.puerto, () => {
-  console.log(`Servidor listo en http://localhost:${config.puerto}`);
+const server = createApp(pool, fileURLToPath(new URL('../../client/dist', import.meta.url))).listen(config.port, () => {
+  console.log(`Server ready at http://localhost:${config.port}`);
 });
-process.on('SIGTERM', () => servidor.close(() => pool.end()));
+process.on('SIGTERM', () => server.close(() => pool.end()));
