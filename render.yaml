@@ -1,4 +1,4 @@
-# Publicación en Render: un solo servicio gratuito entrega la API y la web.
+# Deployment on Render: a single free service delivers the API and the site.
 services:
   - type: web
     name: economic-maxi-news
@@ -6,14 +6,14 @@ services:
     plan: free
     region: virginia
     branch: main
-    # Publica solo cuando pasan los tests de GitHub.
+    # Deploys only when the GitHub tests pass.
     autoDeployTrigger: checksPass
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
-    # No usa /api/health: consultaría la base de datos a cada rato y gastaría la cuota de Neon.
-    healthCheckPath: /icono.svg
+    # Not /api/health: it would query the database constantly and use up the Neon quota.
+    healthCheckPath: /icon.svg
     envVars:
       - key: NODE_VERSION
         value: 24.24.0
       - key: DATABASE_URL
-        sync: false # Render la pide al crear el servicio
+        sync: false # Render asks for it when creating the service

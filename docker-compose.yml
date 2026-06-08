@@ -1,13 +1,13 @@
-# Servicios locales: base de datos y modelo de lenguaje.
-#   docker compose up -d db                     solo la base de datos
-#   docker compose --profile llm up -d          también el modelo
+# Local services: database and language model.
+#   docker compose up -d db                     database only
+#   docker compose --profile llm up -d          the model too
 name: economic-news
 services:
   db:
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: noticias
-      POSTGRES_PASSWORD: noticias # solo para desarrollo: el puerto no sale de este equipo
+      POSTGRES_PASSWORD: noticias # development only: the port is not reachable from other computers
       POSTGRES_DB: noticias
     ports: ['127.0.0.1:5433:5432']
     volumes: ['db:/var/lib/postgresql/data']
@@ -15,7 +15,7 @@ services:
       test: ['CMD-SHELL', 'pg_isready -U noticias']
       interval: 2s
       retries: 30
-  # llama.cpp ejecuta el modelo solo con el procesador. La primera vez descarga unos 3 GB.
+  # llama.cpp runs the model on the CPU only. The first time it downloads about 3 GB.
   llm:
     image: ghcr.io/ggml-org/llama.cpp:server
     profiles: [llm]
@@ -23,9 +23,10 @@ services:
       -hf ggml-org/gemma-4-E2B-it-GGUF:Q4_0 --no-mmproj
       --host 0.0.0.0 --port 8080 --ctx-size 4096 --parallel 1
     environment:
-      LLAMA_CACHE: /modelos
+      LLAMA_CACHE: /models
     ports: ['127.0.0.1:8080:8080']
-    volumes: ['modelos:/modelos']
+    volumes: ['models:/models']
 volumes:
   db:
-  modelos:
+  models:
+    name: economic-news_modelos # keeps the model already downloaded

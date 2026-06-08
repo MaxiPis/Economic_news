@@ -1,122 +1,124 @@
 # Economic Maxi News
 
-Una web abierta que cada día muestra las **5 noticias internacionales** de economía y geopolítica más importantes, según lo que publican **medios chilenos**. Cada noticia trae un resumen, palabras clave, una imagen y los enlaces a los medios originales.
+An open website that shows, every day, the **5 most important international news stories** about economics and geopolitics, according to what **Chilean outlets** publish. Each story has a summary, keywords, an image and links to the original outlets.
 
-**Objetivo:** aprender desarrollo full stack con una versión mínima que funcione.
+**Goal:** learn full stack development with a minimal version that works.
 
-## Cómo funciona
+The site and its summaries are in Spanish, because its readers and sources are Chilean. The code and documentation are in English.
+
+## How it works
 
 ```mermaid
 flowchart LR
-  A[RSS de 5 medios] --> B[Filtrar por tema]
-  B --> C[Agrupar notas del mismo hecho]
-  C --> D[Elegir 5]
-  D --> E[LLM local: resumen y palabras clave]
-  E --> F[Buscar foto]
+  A[RSS from 5 outlets] --> B[Filter by topic]
+  B --> C[Group articles about the same event]
+  C --> D[Pick 5]
+  D --> E[Local LLM: summary and keywords]
+  E --> F[Find a photo]
   F --> G[(PostgreSQL)]
-  G --> H[API Express]
-  H --> I[Web React]
+  G --> H[Express API]
+  H --> I[React site]
 ```
 
-1. **Titulares.** Se leen título, descripción, enlace y fecha. No se descargan los artículos.
-2. **Selección.** Se agrupan las notas que comparten varias palabras clave. Gana el hecho cubierto por más medios distintos, con un máximo de una noticia por tema dominante.
-3. **Resumen.** El modelo solo ve los titulares y descripciones de cada hecho. Se rechaza un resumen con números que no estén en ese texto. Si el modelo falla, se muestra la descripción del medio.
-4. **Foto.** Se busca en Wikipedia y Wikimedia Commons a la persona o el lugar. Solo se aceptan licencias libres, y siempre se muestran autor y licencia. Para no confundir, la persona o el lugar debe destacar en los titulares. Si no hay, se usa una ilustración del tema.
-5. **Guardado.** Repetir el proceso el mismo día reemplaza ese día, sin duplicar. Si una noticia sigue siendo importante al día siguiente, queda unida al mismo hecho.
+1. **Headlines.** Title, description, link and date are read. The articles themselves are not downloaded.
+2. **Selection.** Articles that share several keywords are grouped. The event covered by the most distinct outlets wins, with at most one story for the dominant topic.
+3. **Summary.** The model only sees the headlines and descriptions of each event. A summary with numbers that are not in that text is rejected. If the model fails, the outlet's description is shown.
+4. **Photo.** The person or place is looked up on Wikipedia and Wikimedia Commons. Only free licenses are accepted, and the author and license are always shown. To avoid confusion, the person or place must be prominent in the headlines. If there is no photo, an illustration of the topic is used.
+5. **Saving.** Repeating the process on the same day replaces that day, without duplicates. If a story is still important the next day, it stays linked to the same event.
 
-La web solo lee resultados listos: nunca espera al modelo.
+The site only reads finished results: it never waits for the model.
 
-## Usarlo en tu equipo
+## Run it on your computer
 
-Necesitas Docker y Node 24 (`nvm install 24 && nvm use`).
+You need Docker and Node 24 (`nvm install 24 && nvm use`).
 
 ```bash
 npm install
-npm run db:up        # PostgreSQL en Docker
-npm run llm:up       # modelo; la primera vez descarga unos 3 GB
-npm run daily        # noticias de hoy
+npm run db:up        # PostgreSQL in Docker
+npm run llm:up       # model; the first time it downloads about 3 GB
+npm run daily        # today's news
 npm run build
 npm start            # http://localhost:3000
 ```
 
-Para programar, `npm run dev` abre la web en http://localhost:5173 y se actualiza al guardar cambios.
+For development, `npm run dev` opens the site at http://localhost:5173 and refreshes when you save changes.
 
-| Comando | Qué hace |
+| Command | What it does |
 | --- | --- |
-| `npm run daily` | Procesa las noticias de hoy |
-| `npm run history -- 2026-05-25` | Procesa un día pasado; con dos fechas, un rango |
-| `npm run daily:neon` y `history:neon` | Lo mismo, pero guarda en la base de datos publicada |
-| `npm test` | Tests del servidor y de la selección; necesita `db:up` |
-| `npm run test:e2e` | Tests en Google Chrome, en tamaño de escritorio y teléfono |
-| `npm run typecheck` | Revisión de tipos |
-| `npm run titulares` | Script de la primera prueba: guarda la selección en `scripts/data/titulares.xlsx` |
+| `npm run daily` | Processes today's news |
+| `npm run history -- 2026-05-25` | Processes a past day; with two dates, a range |
+| `npm run daily:neon` and `history:neon` | The same, but saves to the published database |
+| `npm test` | Server and selection tests; needs `db:up` |
+| `npm run test:e2e` | Tests in Google Chrome, at desktop and phone size |
+| `npm run typecheck` | Type checking |
+| `npm run headlines` | Script from the first trial: saves the selection to `scripts/data/titulares.xlsx`, in Spanish |
 
-El modelo es Gemma 4 E2B, con llama.cpp y sin tarjeta gráfica. Resume las 5 noticias en cerca de un minuto y usa unos 3 GB de memoria. Para detenerlo: `docker compose --profile llm stop llm`. Para trabajar sin modelo: `LLM_MODELO=ninguno npm run daily`.
+The model is Gemma 4 E2B, running on llama.cpp without a graphics card. It summarizes the 5 stories in about a minute and uses around 3 GB of memory. To stop it: `docker compose --profile llm stop llm`. To work without a model: `LLM_MODEL=none npm run daily`.
 
-## Publicarla
+## Publish it
 
-Usa los planes gratuitos de Neon (base de datos) y Render (web y API). Las claves van en `.env`, que no se sube a GitHub.
+It uses the free plans of Neon (database) and Render (site and API). The credentials go in `.env`, which is not uploaded to GitHub.
 
-1. **Neon.** Crea una cuenta en [neon.com](https://neon.com) y un proyecto. Copia la dirección de conexión, que empieza con `postgresql://`, en `.env` como `NEON_DATABASE_URL=`.
-2. **Datos.** Ejecuta `npm run daily:neon`. Crea las tablas y guarda las noticias de hoy.
-3. **Render.** En [render.com](https://render.com), entra con GitHub y elige **New > Blueprint** y este repositorio. Leerá `render.yaml`. Cuando pida `DATABASE_URL`, pega la misma dirección de Neon.
-4. **Cada día.** Elige una opción:
-   - **Tu equipo:** ejecuta `npm run daily:neon`.
-   - **GitHub:** en **Settings > Secrets and variables > Actions**, crea el secreto `DATABASE_URL` con la dirección de Neon. El flujo "Noticias del día" se ejecutará cada mañana, con el modelo incluido.
+1. **Neon.** Create an account at [neon.com](https://neon.com) and a project. Copy the connection string, which starts with `postgresql://`, into `.env` as `NEON_DATABASE_URL=`.
+2. **Data.** Run `npm run daily:neon`. It creates the tables and saves today's news.
+3. **Render.** At [render.com](https://render.com), sign in with GitHub and choose **New > Blueprint** and this repository. It will read `render.yaml`. When it asks for `DATABASE_URL`, paste the same Neon connection string.
+4. **Every day.** Choose one option:
+   - **Your computer:** run `npm run daily:neon`.
+   - **GitHub:** in **Settings > Secrets and variables > Actions**, create the secret `DATABASE_URL` with the Neon connection string. The "Daily news" workflow will run every morning, model included.
 
-**Límites del plan gratuito:** Render [apaga el servicio tras 15 minutos sin visitas](https://render.com/docs/free) y tarda cerca de un minuto en volver. La web lo avisa mientras carga.
+**Free plan limits:** Render [turns the service off after 15 minutes without visits](https://render.com/docs/free) and takes about a minute to come back. The site says so while it loads.
 
-## Estructura
+## Structure
 
 ```
-client/              web: React + Vite
+client/              site: React + Vite
 server/src/
-  api/               rutas Express, solo lectura
-  db/                migraciones, consultas y guardado
-  imagenes/          fotos de Wikimedia
-  jobs/              proceso diario e historial
-  llm/               modelo, revisión de la respuesta y alternativa sin modelo
-  noticias/          lectura de medios, filtro y selección
-server/pruebas/      tests del servidor
-e2e/                 tests de navegador
-scripts/             primera prueba, con salida a Excel
+  api/               Express routes, read-only
+  db/                migrations, queries and storage
+  images/            photos from Wikimedia
+  jobs/              daily process and history
+  llm/               model, answer checks and fallback without a model
+  news/              reading outlets, filter and selection
+server/tests/        server tests
+e2e/                 browser tests
+scripts/             first trial, with Excel output
 ```
 
-Para entender el código, empieza por `server/src/jobs/procesar.ts`, que une todos los pasos. Las listas de palabras y los ajustes de la selección están en `server/src/noticias/palabras.ts`.
+To understand the code, start with `server/src/jobs/process-day.ts`, which joins all the steps. The word lists and selection settings are in `server/src/news/word-lists.ts`; the words are in Spanish because they are matched against Chilean headlines.
 
 ### API
 
-| Ruta | Devuelve |
+| Route | Returns |
 | --- | --- |
-| `GET /api/news?date=2026-05-25` | Las 5 noticias de un día; sin fecha, el último guardado |
-| `GET /api/news/archive?page=1&keyword=Irán` | Todas las noticias, de 4 en 4 |
-| `GET /api/news/:id` | Una noticia, con todas sus notas y los otros días en que apareció |
-| `GET /api/keywords/trending?days=30` | Palabras clave más repetidas |
-| `GET /api/health` | Estado de la API y la base de datos |
+| `GET /api/news?date=2026-05-25` | The 5 stories of a day; without a date, the last saved day |
+| `GET /api/news/archive?page=1&keyword=Irán` | Every story, 4 at a time |
+| `GET /api/news/:id` | One story, with all its articles and the other days it appeared |
+| `GET /api/keywords/trending?days=30` | Most repeated keywords |
+| `GET /api/health` | Status of the API and the database |
 
-### Tablas
+### Tables
 
-| Tabla | Contenido |
+| Table | Contents |
 | --- | --- |
-| `events` | Un hecho, que puede durar varios días |
-| `daily_rankings` | La noticia de un día: posición, título, resumen, tema e imagen |
-| `articles`, `ranking_articles` | Notas de los medios y a qué noticia pertenecen |
-| `keywords`, `ranking_keywords` | Palabras clave |
-| `job_runs` | Resultado y avisos de cada ejecución |
+| `events` | An event, which can last several days |
+| `daily_rankings` | A day's story: position, title, summary, topic and image |
+| `articles`, `ranking_articles` | Articles from the outlets and the story they belong to |
+| `keywords`, `ranking_keywords` | Keywords |
+| `job_runs` | Result and warnings of each run |
 
-## Fuentes
+## Sources
 
-| Uso | Medios |
+| Use | Outlets |
 | --- | --- |
-| Proceso diario, por RSS | Diario Financiero, La Tercera, La Nación, Cooperativa y Ex-Ante |
-| Días pasados, por sus archivos públicos | Diario Financiero, La Nación, Ex-Ante, BioBioChile y CNN Chile |
+| Daily process, through RSS | Diario Financiero, La Tercera, La Nación, Cooperativa and Ex-Ante |
+| Past days, through their public archives | Diario Financiero, La Nación, Ex-Ante, BioBioChile and CNN Chile |
 
-En días pasados, los títulos de BioBioChile y CNN Chile se reconstruyen desde el enlace y pueden quedar sin tildes. Diario Financiero y BioBioChile publican su archivo por mes, así que los días más recientes pueden no estar. Con menos medios, un día puede quedar con menos de 5 noticias.
+For past days, BioBioChile and CNN Chile titles are rebuilt from the link and may lack accents. Diario Financiero and BioBioChile publish their archives by month, so the most recent days may be missing. With fewer outlets, a day can end up with fewer than 5 stories.
 
-## Limitaciones
+## Limitations
 
-- **Condiciones de uso:** falta revisar las de cada medio. Que un RSS sea público no significa que se pueda reutilizar libremente.
-- **Resúmenes automáticos:** pueden tener errores. La web lo indica y enlaza siempre al medio.
-- **Selección:** los últimos lugares son los más débiles, porque a veces solo un medio cubre esas noticias.
-- **Tendencias:** "Fed" y "Reserva Federal" se cuentan por separado.
-- **`exceljs`:** tiene avisos de seguridad en `npm audit`. Solo lo usa el script de `scripts/`, no la web.
+- **Terms of use:** each outlet's terms still need to be reviewed. A public RSS feed does not mean it can be freely reused.
+- **Automatic summaries:** they can contain mistakes. The site says so and always links to the outlet.
+- **Selection:** the last positions are the weakest, because sometimes only one outlet covers those stories.
+- **Trending:** "Fed" and "Reserva Federal" are counted separately.
+- **`exceljs`:** it has security warnings in `npm audit`. Only the script in `scripts/` uses it, not the site.

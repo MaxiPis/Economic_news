@@ -4,5 +4,5 @@ dist/
 *.log
 test-results/
 playwright-report/
-# Titulares y descripciones de los medios: se quedan en tu equipo.
+# Headlines and descriptions from the outlets: they stay on your computer.
 scripts/data/

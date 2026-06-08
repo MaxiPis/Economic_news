@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export interface Imagen {
+export interface Image {
   url: string;
   pageUrl: string;
   alt: string;
@@ -8,13 +8,13 @@ export interface Imagen {
   license: string;
   licenseUrl: string | null;
 }
-export interface Nota {
+export interface Article {
   outlet: string;
   title: string;
   url: string;
   publishedAt: string;
 }
-export interface Noticia {
+export interface Story {
   id: number;
   date: string;
   position: number;
@@ -24,70 +24,70 @@ export interface Noticia {
   countries: string[];
   outletCount: number;
   articleCount: number;
-  image: Imagen | null;
+  image: Image | null;
   keywords: string[];
-  articles: Nota[];
+  articles: Article[];
 }
-export interface NoticiaCompleta extends Noticia {
+export interface StoryDetail extends Story {
   otherDays: { id: number; date: string; title: string }[];
 }
-export interface Dia {
+export interface Day {
   date: string | null;
-  items: Noticia[];
+  items: Story[];
 }
-export interface Archivo {
+export interface Archive {
   page: number;
   pages: number;
   total: number;
-  items: Noticia[];
+  items: Story[];
 }
-export interface Tendencias {
+export interface Trending {
   items: { keyword: string; count: number }[];
 }
 
-export type Estado<T> = { datos?: T; error?: 'no-existe' | 'falla'; reintentar: () => void };
+export type State<T> = { data?: T; error?: 'not-found' | 'failure'; retry: () => void };
 
-/** Lee una ruta de la API. Al cambiar de ruta, descarta la respuesta anterior. */
-export function useApi<T>(ruta: string): Estado<T> {
-  const [respuesta, setRespuesta] = useState<{ ruta: string; datos?: T; error?: 'no-existe' | 'falla' }>();
-  const [intento, setIntento] = useState(0);
+/** Reads an API route. When the route changes, the previous response is discarded. */
+export function useApi<T>(route: string): State<T> {
+  const [response, setResponse] = useState<{ route: string; data?: T; error?: 'not-found' | 'failure' }>();
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const control = new AbortController();
-    fetch(`/api${ruta}`, { signal: control.signal })
+    fetch(`/api${route}`, { signal: control.signal })
       .then(async (r) => {
-        if (r.status === 404 || r.status === 400) setRespuesta({ ruta, error: 'no-existe' });
+        if (r.status === 404 || r.status === 400) setResponse({ route, error: 'not-found' });
         else if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        else setRespuesta({ ruta, datos: await r.json() });
+        else setResponse({ route, data: await r.json() });
       })
       .catch(() => {
-        if (!control.signal.aborted) setRespuesta({ ruta, error: 'falla' });
+        if (!control.signal.aborted) setResponse({ route, error: 'failure' });
       });
     return () => control.abort();
-  }, [ruta, intento]);
-  const vigente = respuesta?.ruta === ruta ? respuesta : undefined;
+  }, [route, attempt]);
+  const current = response?.route === route ? response : undefined;
   return {
-    datos: vigente?.datos,
-    error: vigente?.error,
-    reintentar: () => {
-      setRespuesta(undefined);
-      setIntento((n) => n + 1);
+    data: current?.data,
+    error: current?.error,
+    retry: () => {
+      setResponse(undefined);
+      setAttempt((n) => n + 1);
     },
   };
 }
 
 /** "2026-05-25" -> "lunes 25 de mayo de 2026" */
-export const fechaLarga = (dia: string, conDia = true) =>
-  new Date(`${dia}T12:00:00Z`)
-    .toLocaleDateString('es-CL', { timeZone: 'UTC', weekday: conDia ? 'long' : undefined, day: 'numeric', month: 'long', year: 'numeric' })
+export const longDate = (day: string, withWeekday = true) =>
+  new Date(`${day}T12:00:00Z`)
+    .toLocaleDateString('es-CL', { timeZone: 'UTC', weekday: withWeekday ? 'long' : undefined, day: 'numeric', month: 'long', year: 'numeric' })
     .replace(',', '');
 
-export const horaDeNota = (fecha: string) =>
-  new Date(fecha).toLocaleString('es-CL', { timeZone: 'America/Santiago', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false });
+export const articleTime = (date: string) =>
+  new Date(date).toLocaleString('es-CL', { timeZone: 'America/Santiago', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false });
 
-export const TEMAS: Record<string, string> = {
-  conflicto: 'Conflicto', diplomacia: 'Diplomacia', elecciones: 'Elecciones', politica: 'Política', protestas: 'Protestas',
-  mercados: 'Mercados', comercio: 'Comercio', energia: 'Energía', otro: 'Internacional',
+export const TOPICS: Record<string, string> = {
+  conflict: 'Conflicto', diplomacy: 'Diplomacia', elections: 'Elecciones', politics: 'Política', protests: 'Protestas',
+  markets: 'Mercados', trade: 'Comercio', energy: 'Energía', other: 'Internacional',
 };
 
-/** Una nota por medio. */
-export const porMedio = (notas: Nota[]) => [...new Map([...notas].reverse().map((n) => [n.outlet, n])).values()].reverse();
+/** One article per outlet. */
+export const onePerOutlet = (articles: Article[]) => [...new Map([...articles].reverse().map((n) => [n.outlet, n])).values()].reverse();

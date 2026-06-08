@@ -5,9 +5,6 @@
   "scripts": {
     "dev": "node --watch src/index.ts",
     "start": "node src/index.ts",
-    "migrar": "node src/db/migrar.ts",
-    "diario": "node src/jobs/diario.ts",
-    "historial": "node src/jobs/historial.ts",
     "test": "vitest run"
   },
   "dependencies": {

@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "titulares": "node titulares.ts",
-    "test": "node --test pruebas/titulares.test.ts"
+    "headlines": "node headlines.ts",
+    "test": "node --test tests/headlines.test.ts"
   },
   "dependencies": {
     "exceljs": "^4.4.0"
