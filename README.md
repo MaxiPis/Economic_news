@@ -2,10 +2,6 @@
 
 An open website that shows, every day, the **5 most important international news stories** about economics and geopolitics, according to what **Chilean outlets** publish. Each story has a summary, keywords, an image and links to the original outlets.
 
-**Goal:** learn full stack development with a minimal version that works.
-
-The site and its summaries are in Spanish, because its readers and sources are Chilean. The code and documentation are in English.
-
 ## How it works
 
 ```mermaid
@@ -54,19 +50,6 @@ For development, `npm run dev` opens the site at http://localhost:5173 and refre
 | `npm run headlines` | Script from the first trial: saves the selection to `scripts/data/titulares.xlsx`, in Spanish |
 
 The model is Gemma 4 E2B, running on llama.cpp without a graphics card. It summarizes the 5 stories in about a minute and uses around 3 GB of memory. To stop it: `docker compose --profile llm stop llm`. To work without a model: `LLM_MODEL=none npm run daily`.
-
-## Publish it
-
-It uses the free plans of Neon (database) and Render (site and API). The credentials go in `.env`, which is not uploaded to GitHub.
-
-1. **Neon.** Create an account at [neon.com](https://neon.com) and a project. Copy the connection string, which starts with `postgresql://`, into `.env` as `NEON_DATABASE_URL=`.
-2. **Data.** Run `npm run daily:neon`. It creates the tables and saves today's news.
-3. **Render.** At [render.com](https://render.com), sign in with GitHub and choose **New > Blueprint** and this repository. It will read `render.yaml`. When it asks for `DATABASE_URL`, paste the same Neon connection string.
-4. **Every day.** Choose one option:
-   - **Your computer:** run `npm run daily:neon`.
-   - **GitHub:** in **Settings > Secrets and variables > Actions**, create the secret `DATABASE_URL` with the Neon connection string. The "Daily news" workflow will run every morning, model included.
-
-**Free plan limits:** Render [turns the service off after 15 minutes without visits](https://render.com/docs/free) and takes about a minute to come back. The site says so while it loads.
 
 ## Structure
 
