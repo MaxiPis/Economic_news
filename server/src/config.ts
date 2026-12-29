@@ -1,0 +1,16 @@
+// Configuración. Se lee del archivo .env de la raíz, si existe, o de las variables del sistema.
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const ENV = fileURLToPath(new URL('../../.env', import.meta.url));
+if (existsSync(ENV)) process.loadEnvFile(ENV);
+
+export const LOCAL = 'postgresql://noticias:noticias@127.0.0.1:5433/noticias';
+
+export const config = {
+  puerto: Number(process.env.PORT) || 3000,
+  baseDeDatos: process.env.DATABASE_URL || LOCAL,
+  ollama: process.env.OLLAMA_URL || 'http://127.0.0.1:11434',
+  // "ninguno" desactiva el modelo: la web muestra la descripción del medio.
+  modelo: process.env.LLM_MODELO || 'gemma4:e2b',
+};

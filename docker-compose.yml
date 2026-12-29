@@ -1,0 +1,25 @@
+# Servicios locales: base de datos y modelo de lenguaje.
+#   docker compose up -d db                     solo la base de datos
+#   docker compose --profile llm up -d          también el modelo
+name: economic-news
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: noticias
+      POSTGRES_PASSWORD: noticias # solo para desarrollo: el puerto no sale de este equipo
+      POSTGRES_DB: noticias
+    ports: ['127.0.0.1:5433:5432']
+    volumes: ['db:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U noticias']
+      interval: 2s
+      retries: 30
+  ollama:
+    image: ollama/ollama
+    profiles: [llm]
+    ports: ['127.0.0.1:11434:11434']
+    volumes: ['ollama:/root/.ollama']
+volumes:
+  db:
+  ollama:
